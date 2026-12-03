@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Atividades ATIC — GAP-BE</title>
+
+  <!-- CONFIGURAÇÕES PWA (WEB APP INSTALÁVEL EM TELA CHEIA) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Atividades ATIC">
+  <meta name="theme-color" content="#1A365D">
+  <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs">
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DA API (COLE AQUI A URL /exec DO SEU GOOGLE APPS SCRIPT)
+    // =========================================================================
+    var OM_CONFIG = {
+      API_URL: "https://script.google.com/macros/s/AKfycbx8rKaeGSBYXN5saUdr8iPorme7BK1ZQOgBLbbjM2Vc2UVuY2VjRnDDaALtiMW0YtI4/exec",
+      SIGLA: "GAP-BE",
+      LOGO_URL: "https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs",
+      COR_PRIMARIA: "#1A365D"
+    };
+
+    // Manifesto PWA Dinâmico (permite instalar na tela inicial sem barra do navegador)
+    document.addEventListener("DOMContentLoaded", function() {
+      var manifest = {
+        name: "Atividades ATIC — " + OM_CONFIG.SIGLA,
+        short_name: "Atividades ATIC",
+        start_url: window.location.href,
+        display: "standalone",
+        background_color: "#f4f6f9",
+        theme_color: OM_CONFIG.COR_PRIMARIA,
+        icons: [{
+          src: OM_CONFIG.LOGO_URL,
+          sizes: "512x512",
+          type: "image/png"
+        }]
+      };
+      var blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+      document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="' + URL.createObjectURL(blob) + '">');
+    });
+  </script>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <style>
+    body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; }
+    .tela-spa { min-height: 100vh; }
+
+    /* LOGIN */
+    #sec-login {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+      width: 100%;
+      max-width: 420px;
+      overflow: hidden;
+    }
+    .login-header {
+      background: #1A365D;
+      color: #ffffff;
+      padding: 26px 20px;
+      text-align: center;
+      border-bottom: 5px solid #2B6CB0;
+    }
+    .logo-box {
+      width: 88px;
+      height: 88px;
+      background: #ffffff;
+      border-radius: 50%;
+      margin: 0 auto 12px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      padding: 6px;
+      overflow: hidden;
+    }
+    .logo-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .password-container { position: relative; }
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: #6c757d;
+      z-index: 10;
+    }
+    .password-toggle:hover { color: #1A365D; }
+    .btn-login { background: #1A365D; border: none; padding: 12px; font-weight: bold; border-radius: 10px; }
+    .btn-login:hover { background: #2B6CB0; }
+
+    /* HOME */
+    #sec-home { display: flex; flex-direction: column; }
+    .card-menu {
+      border: none;
+      border-radius: 15px;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+      height: 100%;
+    }
+    .card-menu:hover { transform: translateY(-4px); box-shadow: 0 12px 20px rgba(0, 0, 0, 0.14); }
+    .icon-box {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      margin: 0 auto 14px auto;
+    }
+    .bg-icon-atividades { background-color: #e0f2fe; color: #0369a1; }
+    .bg-icon-usuarios { background-color: #1e293b; color: #ffffff; }
+    .footer-home { margin-top: auto; padding: 15px; text-align: center; color: #64748b; font-size: 0.85rem; }
+
+    /* PAINEL DE ATIVIDADES & USUÁRIOS */
+    .app-header { background-color: #1A365D; color: #fff; padding: 14px 16px; border-bottom: 4px solid #2B6CB0; }
+    .app-header-dark { background-color: #0f172a; color: #fff; padding: 14px 16px; border-bottom: 4px solid #2B6CB0; }
+    .kpi-card { border: none; border-radius: 10px; color: #fff; cursor: pointer; transition: transform 0.15s; }
+    .kpi-card:hover { transform: translateY(-2px); }
+    .kpi-num { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+    .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.92; }
+    .bg-atrasada { background-color: #dc2626; }
+    .bg-breve { background-color: #d97706; }
+    .bg-andamento { background-color: #2563eb; }
+    .bg-concluida { background-color: #16a34a; }
+
+    .card-panel { border: none; border-radius: 10px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.07); }
+    .linha-atrasada { border-left: 5px solid #dc2626 !important; background-color: #fef2f2 !important; }
+    .linha-critica { border-left: 5px solid #ea580c !important; background-color: #fff7ed !important; }
+    .linha-aviso { border-left: 5px solid #eab308 !important; background-color: #fefce8 !important; }
+    .linha-noprazo { border-left: 5px solid #2563eb !important; }
+    .linha-concluida { border-left: 5px solid #94a3b8 !important; opacity: 0.78; background-color: #f8fafc !important; }
+
+    .table th { font-size: 0.78rem; text-transform: uppercase; color: #475569; background-color: #f8fafc; white-space: nowrap; }
+    .desc-curta { font-size: 0.83rem; color: #64748b; max-width: 320px; }
+    .acoes-col { white-space: nowrap; }
+    .perfil-box { border: 1px solid #2B6CB0; border-radius: 8px; padding: 10px 12px; background-color: #f8fafc; }
+
+    /* SELECT INTELIGENTE */
+    .smart-select-wrapper { position: relative; }
+    .smart-select-input { padding-right: 28px !important; }
+    .smart-select-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0 4px;
+      cursor: pointer;
+      display: none;
+      z-index: 5;
+    }
+    .smart-select-clear:hover { color: #dc2626; }
+    .smart-select-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 1060;
+      max-height: 230px;
+      overflow-y: auto;
+      display: none;
+      margin-top: 2px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background-color: #fff;
+    }
+    .smart-select-item {
+      cursor: pointer;
+      font-size: 0.84rem;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .smart-select-item:hover { background-color: #e0f2fe; color: #0c4a6e; }
+    .smart-select-empty { font-size: 0.82rem; color: #64748b; padding: 8px 10px; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <!-- TELA 1: LOGIN -->
+  <section id="sec-login" class="tela-spa">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="logo-box">
+          <img src="https://lh3.googleusercontent.com/d/1hLHrX8zWkOv6Z6NRPUGHi2Q1MMisdvcs"
+               alt="GAP-BE" class="logo-img"
+               onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='inline-block';">
+          <i id="logo-fallback" class="bi bi-shield-lock-fill text-primary display-4" style="display: none;"></i>
+        </div>
+        <h5 class="fw-bold mb-1">SISTEMA DE ATIVIDADES ATIC</h5>
+        <p class="mb-0 small text-light opacity-75">Grupamento de Apoio de Belém (GAP-BE)</p>
+      </div>
+
+      <div class="p-4">
+        <form id="form-login" onsubmit="event.preventDefault(); efetuarLogin();">
+          <div class="mb-3">
+            <label class="form-label fw-bold text-secondary small"><i class="bi bi-person-badge"></i> Usuário / SARAM</label>
+            <input type="text" id="login-usuario" class="form-control form-control-lg fs-6"
+                   placeholder="Digite seu usuário ou SARAM..." autocomplete="off" required
+                   oninput="this.value = this.value.toUpperCase().replace(/\s/g, '')">
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-bold text-secondary small"><i class="bi bi-key-fill"></i> Senha de Acesso</label>
+            <div class="password-container">
+              <input type="password" id="login-senha" class="form-control form-control-lg fs-6"
+                     placeholder="Digite sua senha..." style="padding-right: 40px;" required>
+              <i class="bi bi-eye-slash-fill password-toggle" id="toggleSenhaLogin" onclick="alternarSenhaLogin()"></i>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 btn-login shadow" id="btn-entrar">
+            <i class="bi bi-box-arrow-in-right me-1"></i> ENTRAR NO SISTEMA
+          </button>
+        </form>
+        <div class="text-center mt-3">
+          <small class="text-muted" style="font-size: 0.74rem;">Atividades ATIC &bull; v2.1 PWA (GitHub)</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELA 2: MENU PRINCIPAL -->
+  <section id="sec-home" class="tela-spa d-none">
+    <div class="app-header shadow-sm">
+      <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h4 class="fw-bold mb-0"><i class="bi bi-kanban-fill me-2"></i>Sistema de Atividades ATIC</h4>
+          <p class="mb-0 small text-light opacity-75">Grupamento de Apoio de Belém (GAP-BE)</p>
+        </div>
+        <div class="text-end">
+          <span class="d-block fw-bold" id="home-user-nome"></span>
+          <span class="badge bg-info text-dark me-2" id="home-user-perfil"></span>
+          <button class="btn btn-sm btn-outline-light py-0" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container my-auto py-5">
+      <div class="row justify-content-center g-4" id="cards-container"></div>
+    </div>
+
+    <div class="footer-home">Grupamento de Apoio de Belém &copy; Assessoria de Tecnologia da Informação e Comunicação (ATIC) &bull; v2.1 PWA</div>
+  </section>
+
+  <!-- TELA 3: PAINEL DE ATIVIDADES -->
+  <section id="sec-atividades" class="tela-spa pb-5 d-none">
+    <div class="app-header shadow-sm">
+      <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h5 class="mb-0 fw-bold"><i class="bi bi-kanban-fill me-2"></i>Atividades ATIC — GAP-BE</h5>
+          <small style="opacity: 0.85;" id="subtitulo-usuario">Controle de Atividades, Prazos e Alertas</small>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button class="btn btn-outline-light btn-sm" onclick="mostrarTela('home')">
+            <i class="bi bi-house"></i> Menu
+          </button>
+          <button class="btn btn-outline-light btn-sm" onclick="carregarDados()">
+            <i class="bi bi-arrow-clockwise"></i> Atualizar
+          </button>
+          <button id="btn-nova-atividade" class="btn btn-warning btn-sm fw-bold text-dark" onclick="abrirNovaAtividade()">
+            <i class="bi bi-plus-circle-fill me-1"></i> Nova Atividade
+          </button>
+          <button class="btn btn-outline-light btn-sm" onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i> Sair
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-fluid mt-3 px-3 px-md-4">
+
+      <div id="banner-diagnostico" class="alert alert-warning alert-dismissible fade show py-2 small d-none" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        <span id="texto-diagnostico"></span>
+        <button type="button" class="btn-close py-2" onclick="document.getElementById('banner-diagnostico').classList.add('d-none')"></button>
+      </div>
+
+      <!-- KPIs -->
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3">
+          <div class="card kpi-card bg-atrasada p-3 text-center shadow-sm" onclick="filtrarPorKpi('ATRASADAS')">
+            <div class="kpi-num" id="kpi-atrasadas">0</div>
+            <div class="kpi-label"><i class="bi bi-exclamation-octagon-fill"></i> Atrasadas</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card kpi-card bg-breve p-3 text-center shadow-sm" onclick="filtrarPorKpi('BREVE')">
+            <div class="kpi-num" id="kpi-breve">0</div>
+            <div class="kpi-label"><i class="bi bi-clock-history"></i> Vencendo em Breve</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card kpi-card bg-andamento p-3 text-center shadow-sm" onclick="filtrarPorKpi('PENDENTES')">
+            <div class="kpi-num" id="kpi-andamento">0</div>
+            <div class="kpi-label"><i class="bi bi-play-circle-fill"></i> Em Aberto</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card kpi-card bg-concluida p-3 text-center shadow-sm" onclick="filtrarPorKpi('CONCLUÍDA')">
+            <div class="kpi-num" id="kpi-concluidas">0</div>
+            <div class="kpi-label"><i class="bi bi-check-circle-fill"></i> Concluídas</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORMULÁRIO CRUD -->
+      <div class="collapse mb-3" id="collapseForm">
+        <div class="card card-panel border-top border-4 border-primary">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+            <h6 class="mb-0 fw-bold text-primary" id="form-titulo-acao">
+              <i class="bi bi-plus-square"></i> Nova Atividade
+            </h6>
+            <button type="button" class="btn-close" onclick="fecharFormulario()"></button>
+          </div>
+          <div class="card-body">
+            <form id="form-atividade" onsubmit="event.preventDefault(); salvarFormulario();">
+              <input type="hidden" id="act-id">
+              <div class="row g-2">
+                <div class="col-12 col-md-6">
+                  <label class="form-label fw-bold small mb-1">Título da Atividade *</label>
+                  <input type="text" id="act-titulo" class="form-control form-control-sm" required placeholder="Ex: Renovação de certificado digital do setor">
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label fw-bold small mb-1">Categoria</label>
+                  <input type="text" id="act-categoria" list="lista-categorias" class="form-control form-control-sm" placeholder="Ex: Redes, Suporte...">
+                  <datalist id="lista-categorias">
+                    <option value="Infraestrutura / Redes">
+                    <option value="Suporte Técnico">
+                    <option value="Sistemas / Desenvolvimento">
+                    <option value="Segurança da Informação">
+                    <option value="Administrativo / Contratos">
+                    <option value="Manutenção Preventiva">
+                  </datalist>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label fw-bold small mb-1">Responsável (ATIC)</label>
+                  <div class="smart-select-wrapper" id="wrap-act-responsavel">
+                    <input type="text" id="act-responsavel" class="form-control form-control-sm smart-select-input"
+                      placeholder="Digite iniciais do nome..." autocomplete="off"
+                      onfocus="atualizarSugestoesResponsavel('form', true)"
+                      oninput="atualizarSugestoesResponsavel('form', true)"
+                      onkeydown="tratarTeclaResponsavel(event, 'form')">
+                    <button type="button" class="smart-select-clear" id="clear-act-responsavel" title="Limpar responsável" onclick="limparResponsavel('form')">&times;</button>
+                    <ul class="list-group smart-select-dropdown shadow" id="lista-act-responsavel"></ul>
+                  </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                  <label class="form-label fw-bold small mb-1">Prioridade</label>
+                  <select id="act-prioridade" class="form-select form-select-sm">
+                    <option value="ALTA">ALTA</option>
+                    <option value="MÉDIA" selected>MÉDIA</option>
+                    <option value="BAIXA">BAIXA</option>
+                  </select>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label fw-bold small mb-1">Status</label>
+                  <select id="act-status" class="form-select form-select-sm">
+                    <option value="PENDENTE">PENDENTE</option>
+                    <option value="EM ANDAMENTO">EM ANDAMENTO</option>
+                    <option value="AGUARDANDO">AGUARDANDO TERCEIROS</option>
+                    <option value="CONCLUÍDA">CONCLUÍDA</option>
+                  </select>
+                </div>
+                <div class="col-6 col-md-2">
+                  <label class="form-label fw-bold small mb-1">Data Início</label>
+                  <input type="date" id="act-inicio" class="form-control form-control-sm">
+                </div>
+                <div class="col-6 col-md-2">
+                  <label class="form-label fw-bold small mb-1">Prazo Final</label>
+                  <input type="date" id="act-prazo" class="form-control form-control-sm">
+                </div>
+                <div class="col-12 col-md-2">
+                  <label class="form-label fw-bold small mb-1">Recorrência</label>
+                  <select id="act-recorrencia" class="form-select form-select-sm">
+                    <option value="ÚNICA">Única</option>
+                    <option value="SEMANAL">Semanal</option>
+                    <option value="MENSAL">Mensal</option>
+                    <option value="TRIMESTRAL">Trimestral</option>
+                    <option value="ANUAL">Anual</option>
+                  </select>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label class="form-label fw-bold small mb-1">Descrição</label>
+                  <textarea id="act-descricao" class="form-control form-control-sm" rows="2" placeholder="Detalhamento do que precisa ser feito..."></textarea>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label class="form-label fw-bold small mb-1">Observações / Andamento</label>
+                  <textarea id="act-observacoes" class="form-control form-control-sm" rows="2" placeholder="Número de chamado, SIGADAER, pendências..."></textarea>
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fecharFormulario()">Cancelar</button>
+                <button type="submit" id="btn-salvar" class="btn btn-sm btn-primary fw-bold px-4">
+                  <i class="bi bi-save me-1"></i> Salvar Atividade
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTROS -->
+      <div class="card card-panel p-3 mb-3">
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-bold text-secondary mb-1"><i class="bi bi-search"></i> Buscar</label>
+            <input type="text" id="filtro-busca" class="form-control form-control-sm" placeholder="ID, título, descrição, categoria..." oninput="renderizarTabela()">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-secondary mb-1">Status / Prazo</label>
+            <select id="filtro-status" class="form-select form-select-sm" onchange="renderizarTabela()">
+              <option value="PENDENTES" selected>Todas em Aberto</option>
+              <option value="ATRASADAS">Somente Atrasadas</option>
+              <option value="BREVE">Vencendo em Breve</option>
+              <option value="CONCLUÍDA">Concluídas</option>
+              <option value="TODAS">Todas (Histórico Completo)</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">Prioridade</label>
+            <select id="filtro-prioridade" class="form-select form-select-sm" onchange="renderizarTabela()">
+              <option value="TODAS">Todas</option>
+              <option value="ALTA">Alta</option>
+              <option value="MÉDIA">Média</option>
+              <option value="BAIXA">Baixa</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label small fw-bold text-secondary mb-1">Responsável</label>
+            <div class="smart-select-wrapper" id="wrap-filtro-responsavel">
+              <input type="text" id="filtro-responsavel" class="form-control form-control-sm smart-select-input"
+                placeholder="Todos da ATIC (digite para filtrar)..." autocomplete="off"
+                onfocus="atualizarSugestoesResponsavel('filtro', true)"
+                oninput="atualizarSugestoesResponsavel('filtro', true)"
+                onkeydown="tratarTeclaResponsavel(event, 'filtro')">
+              <button type="button" class="smart-select-clear" id="clear-filtro-responsavel" title="Mostrar todos da ATIC" onclick="limparResponsavel('filtro')">&times;</button>
+              <ul class="list-group smart-select-dropdown shadow" id="lista-filtro-responsavel"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABELA -->
+      <div class="card card-panel overflow-hidden">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+          <span class="fw-bold text-dark"><i class="bi bi-list-task me-1"></i> Painel de Atividades</span>
+          <span class="badge bg-secondary" id="contador-registros">0 registros</span>
+        </div>
+
+        <div id="loading-area" class="text-center py-5 px-3" style="display: none;">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="mt-2 text-muted small fw-bold mb-0">Atualizando atividades e efetivo da ATIC...</p>
+        </div>
+
+        <div id="erro-carga-area" class="text-center py-4 px-3 d-none">
+          <div class="alert alert-danger d-inline-block text-start mb-2" style="max-width: 640px;">
+            <div class="fw-bold mb-1"><i class="bi bi-exclamation-octagon-fill me-1"></i> Falha ao carregar dados</div>
+            <div class="small" id="erro-carga-detalhe"></div>
+          </div>
+          <div>
+            <button class="btn btn-sm btn-primary fw-bold" onclick="carregarDados()">
+              <i class="bi bi-arrow-clockwise me-1"></i> Tentar Novamente
+            </button>
+          </div>
+        </div>
+
+        <div id="area-tabela" class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-3">ID / Prazo</th>
+                <th>Atividade</th>
+                <th>Responsável</th>
+                <th>Prioridade</th>
+                <th>Status</th>
+                <th class="text-end pe-3">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-atividades"></tbody>
+          </table>
+        </div>
+
+        <div class="card-footer bg-white py-1 px-3 d-flex justify-content-between align-items-center small text-muted">
+          <span id="rodape-status-carga">Aguardando sincronização...</span>
+          <span>v2.1 PWA</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- TELA 4: GESTÃO DE USUÁRIOS (SOMENTE ADMIN) -->
+  <section id="sec-usuarios" class="tela-spa pb-5 d-none">
+    <div class="app-header-dark shadow-sm">
+      <div class="container-fluid d-flex justify-content-between align-items-center">
+        <button class="btn btn-sm btn-outline-light" onclick="mostrarTela('home')"><i class="bi bi-house"></i> Menu Principal</button>
+        <h5 class="mb-0 fw-bold text-center flex-grow-1"><i class="bi bi-people-fill me-1"></i> Gestão de Usuários — ATIC</h5>
+        <button class="btn btn-sm btn-outline-light" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Sair</button>
+      </div>
+    </div>
+
+    <div class="container mt-3">
+      <div class="card card-panel p-4">
+        <h6 id="user-titulo-form" class="mb-3 text-primary fw-bold"><i class="bi bi-person-plus-fill"></i> Cadastrar Novo Usuário</h6>
+        <form id="form-user" onsubmit="event.preventDefault(); salvarUsuarioCRUD();">
+          <input type="hidden" id="user-linha-edicao" value="">
+
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-4">
+              <label class="form-label fw-bold small mb-1">Usuário / SARAM *</label>
+              <input type="text" id="user-saram" class="form-control form-control-sm" placeholder="Ex: 7012345" required
+                     oninput="this.value = this.value.toUpperCase().replace(/\s/g, '')">
+            </div>
+            <div class="col-12 col-md-8">
+              <label class="form-label fw-bold small mb-1">Nome / Posto-Grad do Usuário *</label>
+              <input type="text" id="user-nome" class="form-control form-control-sm" placeholder="Ex: 1S DÉDIMO" required
+                     oninput="this.value = this.value.toUpperCase()">
+            </div>
+          </div>
+
+          <div class="row g-2 mb-4">
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-bold small mb-1">Senha de Acesso</label>
+              <div class="password-container">
+                <input type="password" id="user-senha" class="form-control form-control-sm" placeholder="Digite a senha..." style="padding-right: 38px;">
+                <i class="bi bi-eye-slash-fill password-toggle" id="toggleSenhaUsuario" onclick="alternarSenhaUsuario()"></i>
+              </div>
+              <small class="text-muted d-none" id="user-dica-senha">Deixe em branco para manter a senha atual.</small>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-bold small mb-1">Perfis de Acesso (Múltipla Escolha) *</label>
+              <div class="perfil-box">
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" value="ADMIN" id="chk_ADMIN" name="chk_perfil">
+                  <label class="form-check-label small fw-bold text-danger" for="chk_ADMIN">ADMIN (Acesso Total + Usuários)</label>
+                </div>
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" value="GESTOR" id="chk_GESTOR" name="chk_perfil">
+                  <label class="form-check-label small" for="chk_GESTOR">GESTOR (CRUD Completo + Exclusão)</label>
+                </div>
+                <div class="form-check form-switch mb-1">
+                  <input class="form-check-input" type="checkbox" value="OPERADOR" id="chk_OPERADOR" name="chk_perfil">
+                  <label class="form-check-label small" for="chk_OPERADOR">OPERADOR (Criar, Editar e Concluir)</label>
+                </div>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" value="CONSULTA" id="chk_CONSULTA" name="chk_perfil">
+                  <label class="form-check-label small" for="chk_CONSULTA">CONSULTA (Somente Leitura)</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100 fw-bold" id="btn-salvar-user">
+              <i class="bi bi-save me-1"></i> CADASTRAR USUÁRIO
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary w-50 fw-bold d-none" id="btn-cancelar-user" onclick="cancelarEdicaoUsuario()">CANCELAR</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card card-panel p-3 mt-4">
+        <h6 class="mb-3 fw-bold text-secondary"><i class="bi bi-person-lines-fill"></i> Usuários Cadastrados</h6>
+        <div class="table-responsive">
+          <table class="table table-striped table-hover table-sm align-middle mb-0">
+            <thead class="table-dark">
+              <tr>
+                <th>Usuário / SARAM</th>
+                <th>Nome</th>
+                <th>Perfil(is)</th>
+                <th class="text-center" width="110">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="corpo-tabela-usuarios">
+              <tr><td colspan="4" class="text-center text-muted py-3">Carregando usuários...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL WHATSAPP -->
+  <div class="modal fade" id="modalWhatsApp" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-success">
+        <div class="modal-header bg-success text-white py-2">
+          <h6 class="modal-title fw-bold"><i class="bi bi-whatsapp me-2"></i>Enviar Lembrete via WhatsApp</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="zap-act-id">
+          <div class="alert alert-light border small py-2 mb-3" id="zap-resumo"></div>
+
+          <div class="mb-3">
+            <label class="form-label fw-bold small mb-1">WhatsApp do Destinatário (com DDD) *</label>
+            <input type="tel" id="zap-telefone" class="form-control form-control-sm" maxlength="15"
+                   placeholder="(91) 99999-9999" oninput="formatarCelularInput(this)">
+            <small class="text-muted" id="zap-dica-fone"></small>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-bold small mb-1">Mensagem (editável antes do envio)</label>
+            <textarea id="zap-mensagem" class="form-control form-control-sm" rows="6"></textarea>
+          </div>
+
+          <div id="zap-erro" class="alert alert-danger py-2 small d-none mb-0 mt-2"></div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-sm btn-success fw-bold" id="btnDispararZap" onclick="dispararWhatsAppModal()">
+            <i class="bi bi-whatsapp me-1"></i> Enviar no WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAÇÃO -->
+  <div class="modal fade" id="modalConfirmacao" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white" id="modalConfirmHeader">
+          <h6 class="modal-title fw-bold" id="modalConfirmTitulo">Confirmação</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="modalConfirmMsg"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-sm btn-danger fw-bold" id="btnConfirmarAcao">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AVISO -->
+  <div class="modal fade" id="modalAviso" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white py-2" id="modalAvisoHeader">
+          <h6 class="modal-title fw-bold" id="modalAvisoTitulo">Aviso</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center py-3" id="modalAvisoMsg"></div>
+        <div class="modal-footer justify-content-center py-2">
+          <button type="button" class="btn btn-sm btn-secondary px-4" data-bs-dismiss="modal">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    var sessaoAtual = { saram: "", nome: "", perfil: "" };
+    var podeCriarEditar = false;
+    var podeExcluir = false;
+    var isAdmin = false;
+
+    var listaAtividades = [];
+    var listaEfetivo = [];
+    var mapaEfetivo = {};
+    var listaUsuarios = [];
+    var dadosJaCarregados = false;
+    var timerCarga = null;
+
+    var modalConfirmObj = null;
+    var modalAvisoObj = null;
+    var modalZapObj = null;
+    var collapseFormObj = null;
+
+    // =========================================================================
+    // MOTOR DE COMUNICAÇÃO REST (SUBSTITUI google.script.run NO GITHUB PAGES)
+    // =========================================================================
+    async function chamarBackend(acao, parametros) {
+      if (!OM_CONFIG.API_URL || OM_CONFIG.API_URL.indexOf("COLE_AQUI") !== -1) {
+        throw new Error("A API_URL não foi configurada no arquivo index.html do GitHub.");
+      }
+
+      var corpo = Object.assign({ action: acao }, parametros || {});
+      var resposta = await fetch(OM_CONFIG.API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(corpo)
+      });
+
+      var texto = await resposta.text();
+      var resultado;
+      try {
+        resultado = JSON.parse(texto);
+      } catch (e) {
+        throw new Error("Resposta inválida do servidor Google. Verifique se o Web App está publicado para 'Qualquer pessoa' em Nova versão.");
+      }
+
+      if (resultado.status === "success") {
+        return resultado.data;
+      }
+      throw new Error(resultado.message || "Erro desconhecido no servidor.");
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      modalConfirmObj = new bootstrap.Modal(document.getElementById("modalConfirmacao"));
+      modalAvisoObj = new bootstrap.Modal(document.getElementById("modalAviso"));
+      modalZapObj = new bootstrap.Modal(document.getElementById("modalWhatsApp"));
+      collapseFormObj = new bootstrap.Collapse(document.getElementById("collapseForm"), { toggle: false });
+      mostrarTela("login");
+    });
+
+    document.addEventListener("click", function(e) {
+      if (!e.target.closest("#wrap-act-responsavel")) {
+        var l1 = document.getElementById("lista-act-responsavel");
+        if (l1) l1.style.display = "none";
+      }
+      if (!e.target.closest("#wrap-filtro-responsavel")) {
+        var l2 = document.getElementById("lista-filtro-responsavel");
+        if (l2) l2.style.display = "none";
+      }
+    });
+
+    function escapeHtml(txt) {
+      return String(txt || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function normalizarTexto(txt) {
+      return String(txt || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+    }
+
+    function formatarCelularTexto(raw) {
+      var digits = String(raw || "").replace(/\D/g, "");
+      if (digits.startsWith("55") && digits.length >= 12) digits = digits.substring(2);
+      digits = digits.slice(0, 11);
+      if (digits.length > 10) return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 7) + "-" + digits.slice(7);
+      if (digits.length > 6) return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 6) + "-" + digits.slice(6);
+      if (digits.length > 2) return "(" + digits.slice(0, 2) + ") " + digits.slice(2);
+      return digits;
+    }
+
+    function formatarCelularInput(input) {
+      input.value = formatarCelularTexto(input.value);
+    }
+
+    function mostrarAviso(msg, tipo) {
+      var header = document.getElementById("modalAvisoHeader");
+      var titulo = document.getElementById("modalAvisoTitulo");
+      if (tipo === "error") {
+        header.className = "modal-header bg-danger text-white py-2";
+        titulo.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i> Erro';
+      } else {
+        header.className = "modal-header bg-success text-white py-2";
+        titulo.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Sucesso';
+      }
+      document.getElementById("modalAvisoMsg").innerText = msg;
+      modalAvisoObj.show();
+    }
+
+    function mostrarTela(destino) {
+      var telas = ["sec-login", "sec-home", "sec-atividades", "sec-usuarios"];
+      telas.forEach(function(id) {
+        document.getElementById(id).classList.add("d-none");
+      });
+
+      if (destino !== "login" && !sessaoAtual.perfil) {
+        document.getElementById("sec-login").classList.remove("d-none");
+        return;
+      }
+
+      if (destino === "usuarios" && !isAdmin) {
+        destino = "home";
+      }
+
+      document.getElementById("sec-" + destino).classList.remove("d-none");
+      window.scrollTo(0, 0);
+
+      if (destino === "home") {
+        renderizarCardsPorPerfil();
+      } else if (destino === "atividades") {
+        if (!dadosJaCarregados) {
+          carregarDados();
+        } else {
+          atualizarKpis();
+          renderizarTabela();
+        }
+      } else if (destino === "usuarios") {
+        carregarTabelaUsuarios();
+      }
+    }
+
+    function logout() {
+      sessaoAtual = { saram: "", nome: "", perfil: "" };
+      podeCriarEditar = false;
+      podeExcluir = false;
+      isAdmin = false;
+      dadosJaCarregados = false;
+      listaAtividades = [];
+      listaEfetivo = [];
+      mapaEfetivo = {};
+      document.getElementById("form-login").reset();
+      mostrarTela("login");
+    }
+
+    function alternarSenhaLogin() {
+      var input = document.getElementById("login-senha");
+      var icon = document.getElementById("toggleSenhaLogin");
+      if (input.type === "password") {
+        input.type = "text";
+        icon.classList.replace("bi-eye-slash-fill", "bi-eye-fill");
+      } else {
+        input.type = "password";
+        icon.classList.replace("bi-eye-fill", "bi-eye-slash-fill");
+      }
+    }
+
+    function efetuarLogin() {
+      var user = document.getElementById("login-usuario").value.trim();
+      var pass = document.getElementById("login-senha").value.trim();
+      var btn = document.getElementById("btn-entrar");
+
+      if (!user || !pass) {
+        mostrarAviso("Preencha o Usuário e a Senha.", "error");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Autenticando e carregando base...';
+
+      chamarBackend("autenticarUsuario", { usuario: user, senha: pass })
+        .then(function(res) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> ENTRAR NO SISTEMA';
+
+          if (!res || !res.sucesso) {
+            mostrarAviso((res && res.mensagem) ? res.mensagem : "Usuário ou senha inválidos.", "error");
+            return;
+          }
+
+          sessaoAtual = { saram: res.saram, nome: res.nome, perfil: res.perfil };
+          var perfis = res.perfil.split(",").map(function(p) { return p.trim().toUpperCase(); });
+          isAdmin = perfis.indexOf("ADMIN") !== -1;
+          podeCriarEditar = isAdmin || perfis.indexOf("GESTOR") !== -1 || perfis.indexOf("OPERADOR") !== -1;
+          podeExcluir = isAdmin || perfis.indexOf("GESTOR") !== -1;
+
+          document.getElementById("home-user-nome").innerHTML = '<i class="bi bi-person-circle"></i> ' + escapeHtml(res.nome);
+          document.getElementById("home-user-perfil").innerText = res.perfil.length > 22 ? "MULTI-PERFIL" : res.perfil;
+          document.getElementById("subtitulo-usuario").innerHTML =
+            '<i class="bi bi-person-circle me-1"></i>' + escapeHtml(res.nome) +
+            ' &bull; <span class="badge bg-info text-dark">' + escapeHtml(res.perfil.length > 24 ? "MULTI-PERFIL" : res.perfil) + '</span>';
+
+          document.getElementById("btn-nova-atividade").style.display = podeCriarEditar ? "" : "none";
+
+          if (res.dadosIniciaisJson) {
+            try {
+              var dados = (typeof res.dadosIniciaisJson === "string") ? JSON.parse(res.dadosIniciaisJson) : res.dadosIniciaisJson;
+              if (dados && (!dados.diagnostico || !dados.diagnostico.erroFatal)) {
+                aplicarDadosRecebidos(dados);
+                dadosJaCarregados = true;
+              }
+            } catch (e) {}
+          }
+
+          mostrarTela("home");
+        })
+        .catch(function(err) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> ENTRAR NO SISTEMA';
+          mostrarAviso("Erro de conexão: " + err.message, "error");
+        });
+    }
+
+    function renderizarCardsPorPerfil() {
+      var container = document.getElementById("cards-container");
+      var perfis = sessaoAtual.perfil.split(",").map(function(p) { return p.trim().toUpperCase(); });
+      var temAcessoAtividades = isAdmin || perfis.indexOf("GESTOR") !== -1 || perfis.indexOf("OPERADOR") !== -1 || perfis.indexOf("CONSULTA") !== -1;
+
+      var descAtividades = "Acompanhamento de prazos e indicadores (somente leitura).";
+      if (isAdmin || perfis.indexOf("GESTOR") !== -1) {
+        descAtividades = "Cadastro completo, edição, cobrança e exclusão de atividades.";
+      } else if (perfis.indexOf("OPERADOR") !== -1) {
+        descAtividades = "Cadastro, atualização de andamento e conclusão de atividades.";
+      }
+
+      var resumoBase = dadosJaCarregados
+        ? '<div class="mt-2"><span class="badge bg-primary bg-opacity-10 text-primary border border-primary">' +
+          listaAtividades.length + ' atividade(s) &bull; ' + listaEfetivo.length + ' militar(es)</span></div>'
+        : "";
+
+      var html = "";
+      if (temAcessoAtividades) {
+        html +=
+          '<div class="col-12 col-md-6 col-lg-4">' +
+            '<div class="card card-menu p-4 text-center" onclick="mostrarTela(\'atividades\')">' +
+              '<div class="card-body d-flex flex-column">' +
+                '<div class="icon-box bg-icon-atividades"><i class="bi bi-list-check"></i></div>' +
+                '<h5 class="card-title fw-bold text-dark mb-2">Painel de Atividades</h5>' +
+                '<p class="card-text text-muted flex-grow-1 small mb-0">' + descAtividades + '</p>' +
+                resumoBase +
+                '<button class="btn btn-primary w-100 fw-bold mt-3"><i class="bi bi-arrow-right-circle me-1"></i> ACESSAR</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      if (isAdmin) {
+        html +=
+          '<div class="col-12 col-md-6 col-lg-4">' +
+            '<div class="card card-menu p-4 text-center" onclick="mostrarTela(\'usuarios\')">' +
+              '<div class="card-body d-flex flex-column">' +
+                '<div class="icon-box bg-icon-usuarios"><i class="bi bi-shield-lock-fill"></i></div>' +
+                '<h5 class="card-title fw-bold text-dark mb-2">Gestão de Usuários</h5>' +
+                '<p class="card-text text-muted flex-grow-1 small">Cadastro de credenciais, múltiplos perfis e redefinição de senhas.</p>' +
+                '<button class="btn btn-dark w-100 fw-bold mt-3"><i class="bi bi-arrow-right-circle me-1"></i> ACESSAR</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      container.innerHTML = html || '<div class="alert alert-danger text-center">Perfil sem permissões associadas.</div>';
+    }
+
+    function exibirErroCarga(mensagem) {
+      if (timerCarga) clearTimeout(timerCarga);
+      document.getElementById("loading-area").style.display = "none";
+      document.getElementById("erro-carga-detalhe").innerText = mensagem;
+      document.getElementById("erro-carga-area").classList.remove("d-none");
+    }
+
+    function carregarDados() {
+      document.getElementById("erro-carga-area").classList.add("d-none");
+      document.getElementById("loading-area").style.display = "block";
+      document.getElementById("area-tabela").style.display = "none";
+
+      if (timerCarga) clearTimeout(timerCarga);
+      timerCarga = setTimeout(function() {
+        exibirErroCarga("Tempo limite excedido (20s) aguardando o servidor. Clique em Tentar Novamente.");
+      }, 20000);
+
+      chamarBackend("obterDadosIniciais")
+        .then(function(dados) {
+          if (timerCarga) clearTimeout(timerCarga);
+          if (!dados) throw new Error("Resposta vazia do servidor.");
+          if (dados.diagnostico && dados.diagnostico.erroFatal) {
+            exibirErroCarga(dados.diagnostico.erroFatal);
+            return;
+          }
+          aplicarDadosRecebidos(dados);
+          dadosJaCarregados = true;
+        })
+        .catch(function(err) {
+          if (timerCarga) clearTimeout(timerCarga);
+          exibirErroCarga("Falha na comunicação com o servidor: " + err.message);
+        });
+    }
+
+    function aplicarDadosRecebidos(dados) {
+      if (!dados) return;
+      listaAtividades = dados.atividades || [];
+      listaEfetivo = dados.efetivo || [];
+      mapaEfetivo = {};
+
+      listaEfetivo.forEach(function(m) {
+        mapaEfetivo[m.nomeCompleto] = m;
+      });
+
+      var banner = document.getElementById("banner-diagnostico");
+      var txtDiag = document.getElementById("texto-diagnostico");
+      var avisos = (dados.diagnostico && Array.isArray(dados.diagnostico.avisos)) ? dados.diagnostico.avisos : [];
+      if (avisos.length > 0) {
+        txtDiag.innerText = avisos.join(" | ");
+        banner.classList.remove("d-none");
+      } else {
+        banner.classList.add("d-none");
+      }
+
+      document.getElementById("rodape-status-carga").innerText =
+        "Base carregada: " + listaAtividades.length + " atividade(s) | " + listaEfetivo.length + " militar(es) da ATIC";
+
+      atualizarBotaoLimpar("form");
+      atualizarBotaoLimpar("filtro");
+      atualizarKpis();
+      renderizarTabela();
+
+      document.getElementById("erro-carga-area").classList.add("d-none");
+      document.getElementById("loading-area").style.display = "none";
+      document.getElementById("area-tabela").style.display = "block";
+    }
+
+    function obterIdsSmartSelect(origem) {
+      if (origem === "form") {
+        return { input: "act-responsavel", lista: "lista-act-responsavel", clear: "clear-act-responsavel" };
+      }
+      return { input: "filtro-responsavel", lista: "lista-filtro-responsavel", clear: "clear-filtro-responsavel" };
+    }
+
+    function atualizarBotaoLimpar(origem) {
+      var ids = obterIdsSmartSelect(origem);
+      var val = document.getElementById(ids.input).value.trim();
+      document.getElementById(ids.clear).style.display = val ? "block" : "none";
+    }
+
+    function buscarEfetivoPorIniciais(termoRaw) {
+      var termo = normalizarTexto(termoRaw);
+      if (!termo) return listaEfetivo.slice();
+
+      var comecaNomeGuerra = [];
+      var comecaPostoNome = [];
+      var contemTexto = [];
+
+      listaEfetivo.forEach(function(m) {
+        var ng = normalizarTexto(m.nomeGuerra);
+        var nc = normalizarTexto(m.nomeCompleto);
+        var sec = normalizarTexto(m.secao);
+        if (ng.startsWith(termo)) comecaNomeGuerra.push(m);
+        else if (nc.startsWith(termo)) comecaPostoNome.push(m);
+        else if (nc.indexOf(termo) !== -1 || sec.indexOf(termo) !== -1) contemTexto.push(m);
+      });
+
+      return comecaNomeGuerra.concat(comecaPostoNome, contemTexto);
+    }
+
+    function atualizarSugestoesResponsavel(origem, abrirMenu) {
+      var ids = obterIdsSmartSelect(origem);
+      var inputEl = document.getElementById(ids.input);
+      var listaEl = document.getElementById(ids.lista);
+      atualizarBotaoLimpar(origem);
+
+      if (origem === "filtro") renderizarTabela();
+      if (!abrirMenu) {
+        listaEl.style.display = "none";
+        return;
+      }
+
+      var filtrados = buscarEfetivoPorIniciais(inputEl.value);
+      listaEl.innerHTML = "";
+
+      if (origem === "filtro" && inputEl.value.trim() !== "") {
+        var liTodos = document.createElement("li");
+        liTodos.className = "list-group-item smart-select-item bg-light fw-bold text-primary";
+        liTodos.innerHTML = '<span><i class="bi bi-people-fill me-1"></i> Todos da ATIC</span>';
+        liTodos.onmousedown = function(e) { e.preventDefault(); limparResponsavel("filtro"); };
+        listaEl.appendChild(liTodos);
+      }
+
+      if (filtrados.length === 0) {
+        var liVazio = document.createElement("li");
+        liVazio.className = "list-group-item smart-select-empty";
+        liVazio.textContent = "Nenhum militar da ATIC encontrado.";
+        listaEl.appendChild(liVazio);
+      } else {
+        filtrados.forEach(function(m) {
+          var li = document.createElement("li");
+          li.className = "list-group-item smart-select-item";
+          li.dataset.valor = m.nomeCompleto;
+          li.innerHTML = '<span class="fw-semibold">' + escapeHtml(m.nomeCompleto) + '</span><span class="badge bg-secondary">' + escapeHtml(m.secao) + '</span>';
+          li.onmousedown = function(e) { e.preventDefault(); selecionarResponsavel(origem, m.nomeCompleto); };
+          listaEl.appendChild(li);
+        });
+      }
+      listaEl.style.display = "block";
+    }
+
+    function selecionarResponsavel(origem, nomeCompleto) {
+      var ids = obterIdsSmartSelect(origem);
+      document.getElementById(ids.input).value = nomeCompleto;
+      document.getElementById(ids.lista).style.display = "none";
+      atualizarBotaoLimpar(origem);
+      if (origem === "filtro") renderizarTabela();
+    }
+
+    function limparResponsavel(origem) {
+      var ids = obterIdsSmartSelect(origem);
+      document.getElementById(ids.input).value = "";
+      document.getElementById(ids.lista).style.display = "none";
+      atualizarBotaoLimpar(origem);
+      if (origem === "filtro") renderizarTabela();
+    }
+
+    function tratarTeclaResponsavel(event, origem) {
+      var ids = obterIdsSmartSelect(origem);
+      var listaEl = document.getElementById(ids.lista);
+      if (event.key === "Escape") {
+        listaEl.style.display = "none";
+        return;
+      }
+      if (event.key === "Enter" && listaEl.style.display === "block") {
+        var primeiro = listaEl.querySelector("li[data-valor]");
+        if (primeiro) {
+          event.preventDefault();
+          selecionarResponsavel(origem, primeiro.dataset.valor);
+        }
+      }
+    }
+
+    function atualizarKpis() {
+      var atrasadas = 0;
+      var breve = 0;
+      var emAberto = 0;
+      var concluidas = 0;
+
+      listaAtividades.forEach(function(a) {
+        if (a.status === "CONCLUÍDA") {
+          concluidas++;
+        } else {
+          emAberto++;
+          if (a.semaforo === "ATRASADA") atrasadas++;
+          else if (a.semaforo === "CRITICA" || a.semaforo === "AVISO") breve++;
+        }
+      });
+
+      document.getElementById("kpi-atrasadas").innerText = atrasadas;
+      document.getElementById("kpi-breve").innerText = breve;
+      document.getElementById("kpi-andamento").innerText = emAberto;
+      document.getElementById("kpi-concluidas").innerText = concluidas;
+    }
+
+    function filtrarPorKpi(tipo) {
+      document.getElementById("filtro-status").value = tipo;
+      renderizarTabela();
+    }
+
+    function mostrarTodasAtividades() {
+      document.getElementById("filtro-busca").value = "";
+      document.getElementById("filtro-status").value = "TODAS";
+      document.getElementById("filtro-prioridade").value = "TODAS";
+      limparResponsavel("filtro");
+      renderizarTabela();
+    }
+
+    function renderizarTabela() {
+      var busca = normalizarTexto(document.getElementById("filtro-busca").value);
+      var fStatus = document.getElementById("filtro-status").value;
+      var fPrio = document.getElementById("filtro-prioridade").value;
+      var fResp = normalizarTexto(document.getElementById("filtro-responsavel").value);
+
+      var filtradas = listaAtividades.filter(function(a) {
+        if (fStatus === "PENDENTES" && a.status === "CONCLUÍDA") return false;
+        if (fStatus === "ATRASADAS" && a.semaforo !== "ATRASADA") return false;
+        if (fStatus === "BREVE" && a.semaforo !== "CRITICA" && a.semaforo !== "AVISO") return false;
+        if (fStatus === "CONCLUÍDA" && a.status !== "CONCLUÍDA") return false;
+        if (fPrio !== "TODAS" && a.prioridade !== fPrio) return false;
+        if (fResp && normalizarTexto(a.responsavel).indexOf(fResp) === -1) return false;
+        if (busca) {
+          var texto = normalizarTexto(a.id + " " + a.titulo + " " + a.descricao + " " + a.categoria + " " + a.responsavel + " " + a.observacoes);
+          if (texto.indexOf(busca) === -1) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("contador-registros").innerText = filtradas.length + " registro(s)";
+      var tbody = document.getElementById("tbody-atividades");
+      tbody.innerHTML = "";
+
+      if (filtradas.length === 0) {
+        var btnTodas = listaAtividades.length > 0
+          ? '<div class="mt-2"><button class="btn btn-sm btn-outline-primary" onclick="mostrarTodasAtividades()">Mostrar todas (' + listaAtividades.length + ')</button></div>'
+          : "";
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Nenhuma atividade encontrada para os filtros aplicados.' + btnTodas + '</td></tr>';
+        return;
+      }
+
+      filtradas.forEach(function(a) {
+        var btnConcluir = (podeCriarEditar && a.status !== "CONCLUÍDA")
+          ? '<button class="btn btn-sm btn-outline-success" title="Concluir atividade" onclick="confirmarConclusao(\'' + a.id + '\')"><i class="bi bi-check-lg"></i></button>'
+          : "";
+        var btnZap = podeCriarEditar ? montarBotaoWhatsApp(a) : "";
+        var btnEmail = podeCriarEditar ? montarBotaoEmail(a) : "";
+        var btnEditar = podeCriarEditar
+          ? '<button class="btn btn-outline-primary" title="Editar" onclick="editarAtividade(\'' + a.id + '\')"><i class="bi bi-pencil-fill"></i></button>'
+          : "";
+        var btnExcluir = podeExcluir
+          ? '<button class="btn btn-outline-danger" title="Excluir" onclick="confirmarExclusao(\'' + a.id + '\')"><i class="bi bi-trash-fill"></i></button>'
+          : "";
+
+        var grupoAcoes = (btnConcluir || btnZap || btnEmail || btnEditar || btnExcluir)
+          ? '<div class="btn-group btn-group-sm">' + btnConcluir + btnZap + btnEmail + btnEditar + btnExcluir + '</div>'
+          : '<span class="text-muted small"><i class="bi bi-eye"></i> Leitura</span>';
+
+        var catHtml = a.categoria ? '<span class="badge bg-light text-secondary border me-1">' + escapeHtml(a.categoria) + '</span>' : "";
+        var recHtml = (a.recorrencia && a.recorrencia !== "ÚNICA") ? '<span class="badge bg-info bg-opacity-10 text-info border border-info">' + escapeHtml(a.recorrencia) + '</span>' : "";
+        var descHtml = a.descricao ? '<div class="desc-curta mt-1">' + escapeHtml(a.descricao) + '</div>' : "";
+        var obsHtml = a.observacoes ? '<div class="desc-curta fst-italic mt-1"><i class="bi bi-chat-left-text"></i> ' + escapeHtml(a.observacoes) + '</div>' : "";
+        var concHtml = a.status === "CONCLUÍDA" ? '<div class="small text-muted mt-1">Em ' + escapeHtml(a.dataConclusaoBr) + '</div>' : "";
+
+        tbody.innerHTML +=
+          '<tr class="' + obterClasseLinha(a.semaforo) + '">' +
+            '<td class="ps-3">' +
+              '<div class="fw-bold small text-dark">' + escapeHtml(a.id) + '</div>' +
+              '<div class="small">' + escapeHtml(a.prazoFinalBr) + '</div>' +
+              '<div>' + obterBadgePrazo(a) + '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="fw-bold text-dark">' + escapeHtml(a.titulo) + '</div>' +
+              catHtml + recHtml + descHtml + obsHtml +
+            '</td>' +
+            '<td class="small fw-semibold">' + escapeHtml(a.responsavel || "Não atribuído") + '</td>' +
+            '<td>' + obterBadgePrioridade(a.prioridade) + '</td>' +
+            '<td>' + obterBadgeStatus(a.status) + concHtml + '</td>' +
+            '<td class="text-end pe-3 acoes-col">' + grupoAcoes + '</td>' +
+          '</tr>';
+      });
+    }
+
+    function obterClasseLinha(s) {
+      if (s === "ATRASADA") return "linha-atrasada";
+      if (s === "CRITICA") return "linha-critica";
+      if (s === "AVISO") return "linha-aviso";
+      if (s === "CONCLUIDA") return "linha-concluida";
+      return "linha-noprazo";
+    }
+
+    function obterBadgePrazo(a) {
+      if (a.semaforo === "CONCLUIDA") return '<span class="badge bg-secondary">Finalizada</span>';
+      if (a.semaforo === "SEM_PRAZO") return '<span class="badge bg-light text-muted border">Sem prazo</span>';
+      if (a.diasRestantes < 0) return '<span class="badge bg-danger">Atrasada ' + Math.abs(a.diasRestantes) + 'd</span>';
+      if (a.diasRestantes === 0) return '<span class="badge bg-danger">Vence HOJE</span>';
+      if (a.semaforo === "CRITICA") return '<span class="badge bg-warning text-dark">Falta ' + a.diasRestantes + 'd</span>';
+      if (a.semaforo === "AVISO") return '<span class="badge bg-warning text-dark">Faltam ' + a.diasRestantes + 'd</span>';
+      return '<span class="badge bg-primary bg-opacity-75">Faltam ' + a.diasRestantes + 'd</span>';
+    }
+
+    function obterBadgePrioridade(p) {
+      if (p === "ALTA") return '<span class="badge bg-danger">ALTA</span>';
+      if (p === "BAIXA") return '<span class="badge bg-success">BAIXA</span>';
+      return '<span class="badge bg-warning text-dark">MÉDIA</span>';
+    }
+
+    function obterBadgeStatus(s) {
+      if (s === "CONCLUÍDA") return '<span class="badge bg-success">CONCLUÍDA</span>';
+      if (s === "EM ANDAMENTO") return '<span class="badge bg-primary">EM ANDAMENTO</span>';
+      if (s === "AGUARDANDO") return '<span class="badge bg-info text-dark">AGUARDANDO</span>';
+      return '<span class="badge bg-secondary">PENDENTE</span>';
+    }
+
+    function montarBotaoWhatsApp(a) {
+      if (a.status === "CONCLUÍDA") return "";
+      var mil = mapaEfetivo[a.responsavel];
+      var temFone = mil && mil.celular && mil.celular.length >= 10;
+      var titulo = temFone
+        ? "Enviar lembrete via WhatsApp (" + formatarCelularTexto(mil.celular) + ")"
+        : "Enviar lembrete via WhatsApp (informar número)";
+      return '<button class="btn btn-outline-success" title="' + escapeHtml(titulo) + '" onclick="abrirModalWhatsApp(\'' + a.id + '\')"><i class="bi bi-whatsapp"></i></button>';
+    }
+
+    function montarTextoPadraoWhatsApp(a) {
+      var situacaoPrazo = a.prazoFinalBr;
+      if (a.diasRestantes !== null) {
+        if (a.diasRestantes < 0) situacaoPrazo += " (ATRASADA há " + Math.abs(a.diasRestantes) + " dia(s))";
+        else if (a.diasRestantes === 0) situacaoPrazo += " (VENCE HOJE)";
+        else situacaoPrazo += " (Falta(m) " + a.diasRestantes + " dia(s))";
+      }
+      var linhas = [
+        "*Atividades ATIC — GAP-BE*",
+        "",
+        "Olá, *" + (a.responsavel || "Militar") + "*!",
+        "Lembrete sobre a atividade sob sua responsabilidade:",
+        "",
+        "*ID:* " + a.id,
+        "*Atividade:* " + a.titulo,
+        "*Prazo:* " + situacaoPrazo,
+        "*Prioridade:* " + a.prioridade + " | *Status:* " + a.status
+      ];
+      if (a.observacoes) {
+        linhas.push("*Obs.:* " + a.observacoes);
+      }
+      linhas.push("");
+      linhas.push("Caso já tenha sido concluída, favor informar para atualização no painel.");
+      return linhas.join("\n");
+    }
+
+    function abrirModalWhatsApp(id) {
+      if (!podeCriarEditar) return;
+      var item = listaAtividades.find(function(a) { return a.id === id; });
+      if (!item) return;
+
+      var mil = mapaEfetivo[item.responsavel];
+      var celCadastrado = (mil && mil.celular) ? mil.celular : "";
+
+      document.getElementById("zap-act-id").value = item.id;
+      document.getElementById("zap-resumo").innerHTML =
+        "<strong>" + escapeHtml(item.id) + "</strong> — " + escapeHtml(item.titulo) + "<br>" +
+        '<span class="text-muted">Responsável: <strong>' + escapeHtml(item.responsavel || "Não atribuído") + "</strong> | Prazo: " + escapeHtml(item.prazoFinalBr) + "</span>";
+      document.getElementById("zap-telefone").value = formatarCelularTexto(celCadastrado);
+      document.getElementById("zap-dica-fone").innerText = celCadastrado
+        ? "Número carregado automaticamente da aba EFETIVO_ATIC."
+        : "Responsável sem celular cadastrado em EFETIVO_ATIC. Digite o DDD + número acima.";
+      document.getElementById("zap-mensagem").value = montarTextoPadraoWhatsApp(item);
+      document.getElementById("zap-erro").classList.add("d-none");
+      modalZapObj.show();
+    }
+
+    function dispararWhatsAppModal() {
+      var id = document.getElementById("zap-act-id").value;
+      var foneRaw = document.getElementById("zap-telefone").value.replace(/\D/g, "");
+      var msg = document.getElementById("zap-mensagem").value.trim();
+      var erroEl = document.getElementById("zap-erro");
+
+      if (foneRaw.length < 10) {
+        erroEl.innerText = "Informe um número de WhatsApp válido com DDD (mínimo 10 dígitos).";
+        erroEl.classList.remove("d-none");
+        return;
+      }
+      if (!msg) {
+        erroEl.innerText = "A mensagem não pode ficar em branco.";
+        erroEl.classList.remove("d-none");
+        return;
+      }
+
+      erroEl.classList.add("d-none");
+      var foneDestino = foneRaw.length <= 11 ? "55" + foneRaw : foneRaw;
+      window.open("https://wa.me/" + foneDestino + "?text=" + encodeURIComponent(msg), "_blank");
+      modalZapObj.hide();
+
+      chamarBackend("registrarEnvioWhatsAppManual", { id: id, telefone: foneDestino, autor: sessaoAtual.nome })
+        .then(function(res) {
+          if (res && res.dados) aplicarDadosRecebidos(res.dados);
+        })
+        .catch(function(err) {
+          mostrarAviso("WhatsApp aberto, mas falhou ao gravar auditoria: " + err.message, "error");
+        });
+    }
+
+    function montarBotaoEmail(a) {
+      var mil = mapaEfetivo[a.responsavel];
+      if (!mil || !mil.email || mil.email.indexOf("@") === -1 || a.status === "CONCLUÍDA") return "";
+      return '<button class="btn btn-outline-info" title="Enviar lembrete por e-mail (' + escapeHtml(mil.email) + ')" onclick="confirmarEnvioEmail(\'' + a.id + '\')"><i class="bi bi-envelope-fill"></i></button>';
+    }
+
+    function confirmarEnvioEmail(id) {
+      if (!podeCriarEditar) return;
+      var item = listaAtividades.find(function(a) { return a.id === id; });
+      if (!item) return;
+      var mil = mapaEfetivo[item.responsavel];
+
+      document.getElementById("modalConfirmHeader").className = "modal-header bg-primary text-white";
+      document.getElementById("modalConfirmTitulo").innerText = "Enviar Lembrete por E-mail";
+      document.getElementById("modalConfirmMsg").innerHTML =
+        "Enviar alerta da atividade <strong>" + escapeHtml(item.id) + " — " + escapeHtml(item.titulo) +
+        "</strong> para <strong>" + escapeHtml(item.responsavel) + "</strong> (" + escapeHtml(mil ? mil.email : "") + ")?";
+
+      var btn = document.getElementById("btnConfirmarAcao");
+      btn.disabled = false;
+      btn.className = "btn btn-sm btn-primary fw-bold";
+      btn.innerText = "Enviar E-mail";
+      btn.onclick = function() {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Enviando...';
+        chamarBackend("enviarLembreteEmailManual", { id: id, autor: sessaoAtual.nome })
+          .then(function(res) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            aplicarDadosRecebidos(res.dados);
+            mostrarAviso(res.mensagem, "success");
+          })
+          .catch(function(err) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            mostrarAviso("Erro ao enviar e-mail: " + err.message, "error");
+          });
+      };
+      modalConfirmObj.show();
+    }
+
+    function abrirNovaAtividade() {
+      if (!podeCriarEditar) return;
+      document.getElementById("form-atividade").reset();
+      document.getElementById("act-id").value = "";
+      document.getElementById("act-responsavel").value = "";
+      document.getElementById("lista-act-responsavel").style.display = "none";
+      atualizarBotaoLimpar("form");
+      document.getElementById("act-inicio").value = new Date().toISOString().split("T")[0];
+      document.getElementById("form-titulo-acao").innerHTML = '<i class="bi bi-plus-square"></i> Nova Atividade';
+      collapseFormObj.show();
+      window.scrollTo(0, 0);
+    }
+
+    function editarAtividade(id) {
+      if (!podeCriarEditar) return;
+      var item = listaAtividades.find(function(a) { return a.id === id; });
+      if (!item) return;
+
+      document.getElementById("act-id").value = item.id;
+      document.getElementById("act-titulo").value = item.titulo;
+      document.getElementById("act-categoria").value = item.categoria;
+      document.getElementById("act-responsavel").value = item.responsavel;
+      document.getElementById("lista-act-responsavel").style.display = "none";
+      atualizarBotaoLimpar("form");
+      document.getElementById("act-prioridade").value = item.prioridade;
+      document.getElementById("act-status").value = item.status;
+      document.getElementById("act-inicio").value = item.dataInicioIso;
+      document.getElementById("act-prazo").value = item.prazoFinalIso;
+      document.getElementById("act-recorrencia").value = item.recorrencia || "ÚNICA";
+      document.getElementById("act-descricao").value = item.descricao;
+      document.getElementById("act-observacoes").value = item.observacoes;
+
+      document.getElementById("form-titulo-acao").innerHTML = '<i class="bi bi-pencil-square"></i> Editando Atividade ' + escapeHtml(item.id);
+      collapseFormObj.show();
+      window.scrollTo(0, 0);
+    }
+
+    function fecharFormulario() {
+      document.getElementById("lista-act-responsavel").style.display = "none";
+      collapseFormObj.hide();
+    }
+
+    function salvarFormulario() {
+      if (!podeCriarEditar) return;
+      var btn = document.getElementById("btn-salvar");
+      var payload = {
+        id: document.getElementById("act-id").value,
+        titulo: document.getElementById("act-titulo").value,
+        categoria: document.getElementById("act-categoria").value,
+        responsavel: document.getElementById("act-responsavel").value.trim().toUpperCase(),
+        prioridade: document.getElementById("act-prioridade").value,
+        status: document.getElementById("act-status").value,
+        dataInicio: document.getElementById("act-inicio").value,
+        prazoFinal: document.getElementById("act-prazo").value,
+        recorrencia: document.getElementById("act-recorrencia").value,
+        descricao: document.getElementById("act-descricao").value,
+        observacoes: document.getElementById("act-observacoes").value
+      };
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Salvando...';
+
+      chamarBackend("salvarAtividade", { payload: payload, autor: sessaoAtual.nome })
+        .then(function(res) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-save me-1"></i> Salvar Atividade';
+          fecharFormulario();
+          aplicarDadosRecebidos(res.dados);
+          mostrarAviso(res.mensagem, "success");
+        })
+        .catch(function(err) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-save me-1"></i> Salvar Atividade';
+          mostrarAviso("Erro ao salvar: " + err.message, "error");
+        });
+    }
+
+    function confirmarConclusao(id) {
+      if (!podeCriarEditar) return;
+      var item = listaAtividades.find(function(a) { return a.id === id; });
+      if (!item) return;
+
+      document.getElementById("modalConfirmHeader").className = "modal-header bg-success text-white";
+      document.getElementById("modalConfirmTitulo").innerText = "Concluir Atividade";
+      document.getElementById("modalConfirmMsg").innerHTML =
+        "Marcar a atividade <strong>" + escapeHtml(item.id) + " — " + escapeHtml(item.titulo) + "</strong> como <strong>CONCLUÍDA</strong>?";
+
+      var btn = document.getElementById("btnConfirmarAcao");
+      btn.disabled = false;
+      btn.className = "btn btn-sm btn-success fw-bold";
+      btn.innerText = "Sim, Concluir";
+      btn.onclick = function() {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processando...';
+        chamarBackend("concluirAtividade", { id: id, autor: sessaoAtual.nome })
+          .then(function(res) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            aplicarDadosRecebidos(res.dados);
+            mostrarAviso(res.mensagem, "success");
+          })
+          .catch(function(err) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            mostrarAviso("Erro: " + err.message, "error");
+          });
+      };
+      modalConfirmObj.show();
+    }
+
+    function confirmarExclusao(id) {
+      if (!podeExcluir) return;
+      var item = listaAtividades.find(function(a) { return a.id === id; });
+      if (!item) return;
+
+      document.getElementById("modalConfirmHeader").className = "modal-header bg-danger text-white";
+      document.getElementById("modalConfirmTitulo").innerText = "Excluir Atividade";
+      document.getElementById("modalConfirmMsg").innerHTML =
+        "Tem certeza que deseja excluir definitivamente <strong>" + escapeHtml(item.id) + " — " + escapeHtml(item.titulo) + "</strong>?";
+
+      var btn = document.getElementById("btnConfirmarAcao");
+      btn.disabled = false;
+      btn.className = "btn btn-sm btn-danger fw-bold";
+      btn.innerText = "Sim, Excluir";
+      btn.onclick = function() {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Excluindo...';
+        chamarBackend("excluirAtividade", { id: id, autor: sessaoAtual.nome })
+          .then(function(res) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            aplicarDadosRecebidos(res.dados);
+            mostrarAviso(res.mensagem, "success");
+          })
+          .catch(function(err) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            mostrarAviso("Erro: " + err.message, "error");
+          });
+      };
+      modalConfirmObj.show();
+    }
+
+    function alternarSenhaUsuario() {
+      var input = document.getElementById("user-senha");
+      var icon = document.getElementById("toggleSenhaUsuario");
+      if (input.type === "password") {
+        input.type = "text";
+        icon.classList.replace("bi-eye-slash-fill", "bi-eye-fill");
+      } else {
+        input.type = "password";
+        icon.classList.replace("bi-eye-fill", "bi-eye-slash-fill");
+      }
+    }
+
+    function carregarTabelaUsuarios() {
+      var tbody = document.getElementById("corpo-tabela-usuarios");
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Carregando usuários...</td></tr>';
+      chamarBackend("obterTodosUsuarios")
+        .then(renderizarUsuarios)
+        .catch(function(err) {
+          mostrarAviso("Erro ao carregar usuários: " + err.message, "error");
+        });
+    }
+
+    function renderizarUsuarios(users) {
+      listaUsuarios = users || [];
+      var tbody = document.getElementById("corpo-tabela-usuarios");
+      tbody.innerHTML = "";
+
+      if (listaUsuarios.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Nenhum usuário cadastrado.</td></tr>';
+        return;
+      }
+
+      listaUsuarios.forEach(function(u) {
+        var badges = u.perfil.split(",").map(function(p) {
+          var limpo = p.trim();
+          var cor = limpo === "ADMIN" ? "bg-danger" : (limpo === "GESTOR" ? "bg-primary" : (limpo === "OPERADOR" ? "bg-success" : "bg-secondary"));
+          return '<span class="badge ' + cor + ' me-1">' + escapeHtml(limpo) + '</span>';
+        }).join("");
+
+        tbody.innerHTML +=
+          "<tr>" +
+            '<td class="fw-bold">' + escapeHtml(u.saram) + "</td>" +
+            "<td>" + escapeHtml(u.nome) + "</td>" +
+            "<td>" + badges + "</td>" +
+            '<td class="text-center text-nowrap">' +
+              '<button class="btn btn-sm btn-outline-primary py-0 px-1 me-1" title="Editar" onclick="iniciarEdicaoUsuario(' + u.linha + ')"><i class="bi bi-pencil-fill"></i></button>' +
+              '<button class="btn btn-sm btn-outline-danger py-0 px-1" title="Excluir" onclick="confirmarExclusaoUsuario(' + u.linha + ')"><i class="bi bi-trash-fill"></i></button>' +
+            "</td>" +
+          "</tr>";
+      });
+    }
+
+    function salvarUsuarioCRUD() {
+      var linha = document.getElementById("user-linha-edicao").value;
+      var saram = document.getElementById("user-saram").value.trim();
+      var nome = document.getElementById("user-nome").value.trim();
+      var senha = document.getElementById("user-senha").value.trim();
+      var checkboxes = document.querySelectorAll('input[name="chk_perfil"]:checked');
+      var perfis = Array.from(checkboxes).map(function(cb) { return cb.value; }).join(", ");
+
+      if (!saram || !nome || !perfis) {
+        mostrarAviso("Preencha Usuário/SARAM, Nome e marque pelo menos um Perfil.", "error");
+        return;
+      }
+      if (!linha && !senha) {
+        mostrarAviso("Para cadastrar um novo usuário, informe a senha de acesso.", "error");
+        return;
+      }
+
+      var btn = document.getElementById("btn-salvar-user");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processando...';
+
+      var dados = { linha: linha, saram: saram, nome: nome, senha: senha, perfil: perfis };
+      var acao = !linha ? "salvarUsuario" : "atualizarUsuario";
+
+      chamarBackend(acao, { dados: dados, autor: sessaoAtual.nome })
+        .then(function(res) {
+          cancelarEdicaoUsuario();
+          renderizarUsuarios(res.usuarios);
+          mostrarAviso(res.mensagem, "success");
+        })
+        .catch(function(err) {
+          btn.disabled = false;
+          btn.innerHTML = linha ? '<i class="bi bi-arrow-repeat me-1"></i> ATUALIZAR USUÁRIO' : '<i class="bi bi-save me-1"></i> CADASTRAR USUÁRIO';
+          mostrarAviso(err.message, "error");
+        });
+    }
+
+    function iniciarEdicaoUsuario(linha) {
+      var u = listaUsuarios.find(function(x) { return x.linha === linha; });
+      if (!u) return;
+
+      window.scrollTo(0, 0);
+      document.getElementById("user-titulo-form").innerHTML = '<i class="bi bi-pencil-square"></i> Editando Usuário ' + escapeHtml(u.saram);
+      document.getElementById("user-linha-edicao").value = u.linha;
+      document.getElementById("user-saram").value = u.saram;
+      document.getElementById("user-nome").value = u.nome;
+      document.getElementById("user-senha").value = "";
+      document.getElementById("user-dica-senha").classList.remove("d-none");
+
+      document.querySelectorAll('input[name="chk_perfil"]').forEach(function(cb) { cb.checked = false; });
+      u.perfil.split(",").forEach(function(p) {
+        var cb = document.getElementById("chk_" + p.trim().toUpperCase());
+        if (cb) cb.checked = true;
+      });
+
+      var btn = document.getElementById("btn-salvar-user");
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i> ATUALIZAR USUÁRIO';
+      document.getElementById("btn-cancelar-user").classList.remove("d-none");
+    }
+
+    function cancelarEdicaoUsuario() {
+      document.getElementById("form-user").reset();
+      document.getElementById("user-linha-edicao").value = "";
+      document.getElementById("user-titulo-form").innerHTML = '<i class="bi bi-person-plus-fill"></i> Cadastrar Novo Usuário';
+      document.getElementById("user-dica-senha").classList.add("d-none");
+      document.querySelectorAll('input[name="chk_perfil"]').forEach(function(cb) { cb.checked = false; });
+
+      var btn = document.getElementById("btn-salvar-user");
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-save me-1"></i> CADASTRAR USUÁRIO';
+      document.getElementById("btn-cancelar-user").classList.add("d-none");
+    }
+
+    function confirmarExclusaoUsuario(linha) {
+      var u = listaUsuarios.find(function(x) { return x.linha === linha; });
+      if (!u) return;
+
+      document.getElementById("modalConfirmHeader").className = "modal-header bg-danger text-white";
+      document.getElementById("modalConfirmTitulo").innerText = "Excluir Usuário";
+      document.getElementById("modalConfirmMsg").innerHTML =
+        "Tem certeza que deseja excluir o usuário <strong>" + escapeHtml(u.saram) + " — " + escapeHtml(u.nome) + "</strong>?";
+
+      var btn = document.getElementById("btnConfirmarAcao");
+      btn.disabled = false;
+      btn.className = "btn btn-sm btn-danger fw-bold";
+      btn.innerText = "Sim, Excluir";
+      btn.onclick = function() {
+        btn.disabled = true;
+        chamarBackend("excluirUsuario", { linha: u.linha, saram: u.saram, autor: sessaoAtual.nome })
+          .then(function(res) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            renderizarUsuarios(res.usuarios);
+            mostrarAviso(res.mensagem, "success");
+          })
+          .catch(function(err) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            mostrarAviso(err.message, "error");
+          });
+      };
+      modalConfirmObj.show();
+    }
+  </script>
+</body>
+</html>
