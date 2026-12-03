@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <title>Atividades ATIC — GAP-BE</title>
 
-  <!-- CONFIGURAÇÕES PWA (WEB APP INSTALÁVEL EM TELA CHEIA) -->
+  <!-- CONFIGURAÇÕES PWA -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,7 +23,6 @@
       COR_PRIMARIA: "#1A365D"
     };
 
-    // Manifesto PWA Dinâmico (permite instalar na tela inicial sem barra do navegador)
     document.addEventListener("DOMContentLoaded", function() {
       var manifest = {
         name: "Atividades ATIC — " + OM_CONFIG.SIGLA,
@@ -49,7 +48,7 @@
     body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; }
     .tela-spa { min-height: 100vh; }
 
-    /* LOGIN */
+    /* LOGIN + 2FA */
     #sec-login {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
       display: flex;
@@ -62,22 +61,22 @@
       border-radius: 18px;
       box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
       overflow: hidden;
     }
     .login-header {
       background: #1A365D;
       color: #ffffff;
-      padding: 26px 20px;
+      padding: 24px 20px;
       text-align: center;
       border-bottom: 5px solid #2B6CB0;
     }
     .logo-box {
-      width: 88px;
-      height: 88px;
+      width: 84px;
+      height: 84px;
       background: #ffffff;
       border-radius: 50%;
-      margin: 0 auto 12px auto;
+      margin: 0 auto 10px auto;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -99,6 +98,31 @@
     .password-toggle:hover { color: #1A365D; }
     .btn-login { background: #1A365D; border: none; padding: 12px; font-weight: bold; border-radius: 10px; }
     .btn-login:hover { background: #2B6CB0; }
+
+    .totp-input {
+      font-size: 1.75rem !important;
+      letter-spacing: 0.45rem;
+      text-align: center;
+      font-weight: 700;
+      font-family: 'Courier New', monospace;
+    }
+    .qrcode-box {
+      display: inline-block;
+      padding: 10px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+    }
+    .segredo-manual {
+      font-family: 'Courier New', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      word-break: break-all;
+      background: #f1f5f9;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px dashed #94a3b8;
+    }
 
     /* HOME */
     #sec-home { display: flex; flex-direction: column; }
@@ -197,7 +221,7 @@
 </head>
 <body>
 
-  <!-- TELA 1: LOGIN -->
+  <!-- TELA 1: LOGIN + VERIFICAÇÃO 2FA -->
   <section id="sec-login" class="tela-spa">
     <div class="login-card">
       <div class="login-header">
@@ -212,29 +236,81 @@
       </div>
 
       <div class="p-4">
-        <form id="form-login" onsubmit="event.preventDefault(); efetuarLogin();">
-          <div class="mb-3">
-            <label class="form-label fw-bold text-secondary small"><i class="bi bi-person-badge"></i> Usuário / SARAM</label>
-            <input type="text" id="login-usuario" class="form-control form-control-lg fs-6"
-                   placeholder="Digite seu usuário ou SARAM..." autocomplete="off" required
-                   oninput="this.value = this.value.toUpperCase().replace(/\s/g, '')">
+        <!-- ETAPA 1: USUÁRIO E SENHA -->
+        <div id="etapa-credenciais">
+          <form id="form-login" onsubmit="event.preventDefault(); efetuarLogin();">
+            <div class="mb-3">
+              <label class="form-label fw-bold text-secondary small"><i class="bi bi-person-badge"></i> Usuário / SARAM</label>
+              <input type="text" id="login-usuario" class="form-control form-control-lg fs-6"
+                     placeholder="Digite seu usuário ou SARAM..." autocomplete="off" required
+                     oninput="this.value = this.value.toUpperCase().replace(/\s/g, '')">
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-bold text-secondary small"><i class="bi bi-key-fill"></i> Senha de Acesso</label>
+              <div class="password-container">
+                <input type="password" id="login-senha" class="form-control form-control-lg fs-6"
+                       placeholder="Digite sua senha..." style="padding-right: 40px;" required>
+                <i class="bi bi-eye-slash-fill password-toggle" id="toggleSenhaLogin" onclick="alternarSenhaLogin()"></i>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 btn-login shadow" id="btn-entrar">
+              <i class="bi bi-box-arrow-in-right me-1"></i> CONTINUAR
+            </button>
+          </form>
+        </div>
+
+        <!-- ETAPA 2: GOOGLE AUTHENTICATOR (2FA) -->
+        <div id="etapa-2fa" class="d-none">
+          <div class="text-center mb-3">
+            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary px-3 py-2 mb-2">
+              <i class="bi bi-shield-lock-fill me-1"></i> Verificação em 2 Etapas (Google Authenticator)
+            </span>
+            <div class="small text-muted" id="totp-saudacao"></div>
           </div>
 
-          <div class="mb-4">
-            <label class="form-label fw-bold text-secondary small"><i class="bi bi-key-fill"></i> Senha de Acesso</label>
-            <div class="password-container">
-              <input type="password" id="login-senha" class="form-control form-control-lg fs-6"
-                     placeholder="Digite sua senha..." style="padding-right: 40px;" required>
-              <i class="bi bi-eye-slash-fill password-toggle" id="toggleSenhaLogin" onclick="alternarSenhaLogin()"></i>
+          <!-- BLOCO DE PAREAMENTO (SOMENTE 1º ACESSO OU PÓS-RESET) -->
+          <div id="bloco-config-2fa" class="d-none text-center mb-3">
+            <div class="alert alert-info small text-start py-2 mb-3">
+              <strong>Primeiro acesso:</strong> abra o <strong>Google Authenticator</strong> no celular, toque em <strong>+ &rarr; Ler código QR</strong> (ou insira a chave manual abaixo) e digite o código de 6 dígitos gerado.
+            </div>
+            <div class="qrcode-box mb-2">
+              <div id="qrcode-container"></div>
+            </div>
+            <div class="text-start mt-2">
+              <label class="form-label small fw-bold text-secondary mb-1">Chave de configuração manual:</label>
+              <div class="d-flex align-items-center gap-2">
+                <div id="totp-segredo-manual" class="segredo-manual flex-grow-1"></div>
+                <button type="button" class="btn btn-sm btn-outline-primary" title="Copiar chave" onclick="copiarChave2FA()">
+                  <i class="bi bi-clipboard"></i>
+                </button>
+              </div>
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary w-100 btn-login shadow" id="btn-entrar">
-            <i class="bi bi-box-arrow-in-right me-1"></i> ENTRAR NO SISTEMA
-          </button>
-        </form>
+          <form id="form-2fa" onsubmit="event.preventDefault(); validarCodigo2FA();">
+            <div class="mb-3">
+              <label class="form-label fw-bold text-secondary small d-block text-center">
+                Digite o código de 6 dígitos do aplicativo
+              </label>
+              <input type="text" id="totp-codigo" class="form-control totp-input"
+                     inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"
+                     placeholder="000000" required
+                     oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)">
+            </div>
+
+            <button type="submit" class="btn btn-success w-100 fw-bold py-2 shadow" id="btn-validar-2fa">
+              <i class="bi bi-shield-check me-1"></i> VALIDAR E ENTRAR
+            </button>
+            <button type="button" class="btn btn-link btn-sm text-secondary w-100 mt-2 text-decoration-none" onclick="voltarParaCredenciais()">
+              <i class="bi bi-arrow-left"></i> Voltar e trocar usuário
+            </button>
+          </form>
+        </div>
+
         <div class="text-center mt-3">
-          <small class="text-muted" style="font-size: 0.74rem;">Atividades ATIC &bull; v2.1 PWA (GitHub)</small>
+          <small class="text-muted" style="font-size: 0.74rem;">Atividades ATIC &bull; v3.0 PWA (2FA + Token)</small>
         </div>
       </div>
     </div>
@@ -260,7 +336,7 @@
       <div class="row justify-content-center g-4" id="cards-container"></div>
     </div>
 
-    <div class="footer-home">Grupamento de Apoio de Belém &copy; Assessoria de Tecnologia da Informação e Comunicação (ATIC) &bull; v2.1 PWA</div>
+    <div class="footer-home">Grupamento de Apoio de Belém &copy; Assessoria de Tecnologia da Informação e Comunicação (ATIC) &bull; v3.0 PWA (2FA)</div>
   </section>
 
   <!-- TELA 3: PAINEL DE ATIVIDADES -->
@@ -506,7 +582,7 @@
 
         <div class="card-footer bg-white py-1 px-3 d-flex justify-content-between align-items-center small text-muted">
           <span id="rodape-status-carga">Aguardando sincronização...</span>
-          <span>v2.1 PWA</span>
+          <span><i class="bi bi-shield-check text-success"></i> v3.0 PWA (2FA)</span>
         </div>
       </div>
 
@@ -593,11 +669,12 @@
                 <th>Usuário / SARAM</th>
                 <th>Nome</th>
                 <th>Perfil(is)</th>
-                <th class="text-center" width="110">Ações</th>
+                <th>2FA</th>
+                <th class="text-center" width="140">Ações</th>
               </tr>
             </thead>
             <tbody id="corpo-tabela-usuarios">
-              <tr><td colspan="4" class="text-center text-muted py-3">Carregando usuários...</td></tr>
+              <tr><td colspan="5" class="text-center text-muted py-3">Carregando usuários...</td></tr>
             </tbody>
           </table>
         </div>
@@ -675,8 +752,11 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>
-    var sessaoAtual = { saram: "", nome: "", perfil: "" };
+    var sessaoAtual = { saram: "", nome: "", perfil: "", token: "" };
+    var desafio2FAToken = "";
+    var segredoManualAtual = "";
     var podeCriarEditar = false;
     var podeExcluir = false;
     var isAdmin = false;
@@ -694,7 +774,7 @@
     var collapseFormObj = null;
 
     // =========================================================================
-    // MOTOR DE COMUNICAÇÃO REST (SUBSTITUI google.script.run NO GITHUB PAGES)
+    // MOTOR DE COMUNICAÇÃO REST COM TOKEN DE SESSÃO AUTOMÁTICO
     // =========================================================================
     async function chamarBackend(acao, parametros) {
       if (!OM_CONFIG.API_URL || OM_CONFIG.API_URL.indexOf("COLE_AQUI") !== -1) {
@@ -702,6 +782,10 @@
       }
 
       var corpo = Object.assign({ action: acao }, parametros || {});
+      if (sessaoAtual.token) {
+        corpo.sessionToken = sessaoAtual.token;
+      }
+
       var resposta = await fetch(OM_CONFIG.API_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -713,13 +797,21 @@
       try {
         resultado = JSON.parse(texto);
       } catch (e) {
-        throw new Error("Resposta inválida do servidor Google. Verifique se o Web App está publicado para 'Qualquer pessoa' em Nova versão.");
+        throw new Error("Resposta inválida do servidor Google. Verifique se a Nova versão foi implantada para 'Qualquer pessoa'.");
       }
 
       if (resultado.status === "success") {
         return resultado.data;
       }
-      throw new Error(resultado.message || "Erro desconhecido no servidor.");
+
+      var msgErro = resultado.message || "Erro desconhecido no servidor.";
+      if (msgErro.indexOf("SESSAO_EXPIRADA:") === 0) {
+        limparEstadoLocal();
+        mostrarTela("login");
+        mostrarAviso(msgErro.replace("SESSAO_EXPIRADA:", "").trim(), "error");
+        throw new Error(msgErro.replace("SESSAO_EXPIRADA:", "").trim());
+      }
+      throw new Error(msgErro);
     }
 
     document.addEventListener("DOMContentLoaded", function() {
@@ -788,7 +880,7 @@
         document.getElementById(id).classList.add("d-none");
       });
 
-      if (destino !== "login" && !sessaoAtual.perfil) {
+      if (destino !== "login" && !sessaoAtual.token) {
         document.getElementById("sec-login").classList.remove("d-none");
         return;
       }
@@ -814,8 +906,10 @@
       }
     }
 
-    function logout() {
-      sessaoAtual = { saram: "", nome: "", perfil: "" };
+    function limparEstadoLocal() {
+      sessaoAtual = { saram: "", nome: "", perfil: "", token: "" };
+      desafio2FAToken = "";
+      segredoManualAtual = "";
       podeCriarEditar = false;
       podeExcluir = false;
       isAdmin = false;
@@ -823,9 +917,26 @@
       listaAtividades = [];
       listaEfetivo = [];
       mapaEfetivo = {};
+      listaUsuarios = [];
       document.getElementById("form-login").reset();
-      mostrarTela("login");
+      document.getElementById("form-2fa").reset();
+      voltarParaCredenciais();
     }
+
+    function logout() {
+      var tokenParaRevogar = sessaoAtual.token;
+      limparEstadoLocal();
+      mostrarTela("login");
+      if (tokenParaRevogar) {
+        fetch(OM_CONFIG.API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "encerrarSessao", sessionToken: tokenParaRevogar })
+        }).catch(function() {});
+      }
+    }
+
+    // --- FLUXO DE LOGIN + 2FA (GOOGLE AUTHENTICATOR) ---
 
     function alternarSenhaLogin() {
       var input = document.getElementById("login-senha");
@@ -836,6 +947,27 @@
       } else {
         input.type = "password";
         icon.classList.replace("bi-eye-fill", "bi-eye-slash-fill");
+      }
+    }
+
+    function voltarParaCredenciais() {
+      desafio2FAToken = "";
+      segredoManualAtual = "";
+      document.getElementById("etapa-2fa").classList.add("d-none");
+      document.getElementById("bloco-config-2fa").classList.add("d-none");
+      document.getElementById("qrcode-container").innerHTML = "";
+      document.getElementById("totp-codigo").value = "";
+      document.getElementById("etapa-credenciais").classList.remove("d-none");
+    }
+
+    function copiarChave2FA() {
+      if (!segredoManualAtual) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(segredoManualAtual)
+          .then(function() { mostrarAviso("Chave copiada! Cole no Google Authenticator em 'Inserir chave de configuração'.", "success"); })
+          .catch(function() { mostrarAviso("Selecione e copie a chave manualmente.", "error"); });
+      } else {
+        mostrarAviso("Selecione e copie a chave manualmente.", "error");
       }
     }
 
@@ -850,19 +982,103 @@
       }
 
       btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Autenticando e carregando base...';
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Verificando credenciais...';
 
       chamarBackend("autenticarUsuario", { usuario: user, senha: pass })
         .then(function(res) {
           btn.disabled = false;
-          btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> ENTRAR NO SISTEMA';
+          btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> CONTINUAR';
 
           if (!res || !res.sucesso) {
             mostrarAviso((res && res.mensagem) ? res.mensagem : "Usuário ou senha inválidos.", "error");
             return;
           }
 
-          sessaoAtual = { saram: res.saram, nome: res.nome, perfil: res.perfil };
+          if (res.requer2FA) {
+            desafio2FAToken = res.desafioToken;
+            document.getElementById("etapa-credenciais").classList.add("d-none");
+            document.getElementById("etapa-2fa").classList.remove("d-none");
+            document.getElementById("totp-saudacao").innerHTML =
+              "Usuário: <strong>" + escapeHtml(res.nome) + "</strong> (" + escapeHtml(res.saram) + ")";
+            document.getElementById("totp-codigo").value = "";
+
+            var blocoConfig = document.getElementById("bloco-config-2fa");
+            var qrEl = document.getElementById("qrcode-container");
+            qrEl.innerHTML = "";
+
+            if (res.precisaConfigurar2FA) {
+              segredoManualAtual = res.segredoManual || "";
+              document.getElementById("totp-segredo-manual").innerText = segredoManualAtual;
+              blocoConfig.classList.remove("d-none");
+
+              try {
+                if (typeof QRCode !== "undefined") {
+                  new QRCode(qrEl, {
+                    text: res.otpauthUri,
+                    width: 190,
+                    height: 190,
+                    colorDark: "#0f172a",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                  });
+                } else {
+                  qrEl.innerHTML = '<div class="small text-muted p-2">Use a chave manual abaixo no Google Authenticator.</div>';
+                }
+              } catch (e) {
+                qrEl.innerHTML = '<div class="small text-muted p-2">Use a chave manual abaixo no Google Authenticator.</div>';
+              }
+            } else {
+              segredoManualAtual = "";
+              blocoConfig.classList.add("d-none");
+            }
+
+            setTimeout(function() { document.getElementById("totp-codigo").focus(); }, 150);
+          }
+        })
+        .catch(function(err) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> CONTINUAR';
+          mostrarAviso("Erro de conexão: " + err.message, "error");
+        });
+    }
+
+    function validarCodigo2FA() {
+      var codigo = document.getElementById("totp-codigo").value.replace(/\D/g, "");
+      var btn = document.getElementById("btn-validar-2fa");
+
+      if (codigo.length !== 6) {
+        mostrarAviso("Digite os 6 dígitos do Google Authenticator.", "error");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Validando código e carregando base...';
+
+      chamarBackend("confirmar2FA", { desafioToken: desafio2FAToken, codigo: codigo })
+        .then(function(res) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-shield-check me-1"></i> VALIDAR E ENTRAR';
+
+          if (!res || !res.sucesso) {
+            mostrarAviso((res && res.mensagem) ? res.mensagem : "Código inválido.", "error");
+            document.getElementById("totp-codigo").value = "";
+            if (res && res.expirado) {
+              voltarParaCredenciais();
+            } else {
+              document.getElementById("totp-codigo").focus();
+            }
+            return;
+          }
+
+          desafio2FAToken = "";
+          segredoManualAtual = "";
+          sessaoAtual = {
+            saram: res.saram,
+            nome: res.nome,
+            perfil: res.perfil,
+            token: res.sessionToken
+          };
+
           var perfis = res.perfil.split(",").map(function(p) { return p.trim().toUpperCase(); });
           isAdmin = perfis.indexOf("ADMIN") !== -1;
           podeCriarEditar = isAdmin || perfis.indexOf("GESTOR") !== -1 || perfis.indexOf("OPERADOR") !== -1;
@@ -890,8 +1106,8 @@
         })
         .catch(function(err) {
           btn.disabled = false;
-          btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> ENTRAR NO SISTEMA';
-          mostrarAviso("Erro de conexão: " + err.message, "error");
+          btn.innerHTML = '<i class="bi bi-shield-check me-1"></i> VALIDAR E ENTRAR';
+          mostrarAviso("Erro na validação 2FA: " + err.message, "error");
         });
     }
 
@@ -935,7 +1151,7 @@
               '<div class="card-body d-flex flex-column">' +
                 '<div class="icon-box bg-icon-usuarios"><i class="bi bi-shield-lock-fill"></i></div>' +
                 '<h5 class="card-title fw-bold text-dark mb-2">Gestão de Usuários</h5>' +
-                '<p class="card-text text-muted flex-grow-1 small">Cadastro de credenciais, múltiplos perfis e redefinição de senhas.</p>' +
+                '<p class="card-text text-muted flex-grow-1 small">Credenciais, múltiplos perfis, senhas e reset de 2FA.</p>' +
                 '<button class="btn btn-dark w-100 fw-bold mt-3"><i class="bi bi-arrow-right-circle me-1"></i> ACESSAR</button>' +
               '</div>' +
             '</div>' +
@@ -1337,7 +1553,7 @@
       window.open("https://wa.me/" + foneDestino + "?text=" + encodeURIComponent(msg), "_blank");
       modalZapObj.hide();
 
-      chamarBackend("registrarEnvioWhatsAppManual", { id: id, telefone: foneDestino, autor: sessaoAtual.nome })
+      chamarBackend("registrarEnvioWhatsAppManual", { id: id, telefone: foneDestino })
         .then(function(res) {
           if (res && res.dados) aplicarDadosRecebidos(res.dados);
         })
@@ -1371,7 +1587,7 @@
       btn.onclick = function() {
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Enviando...';
-        chamarBackend("enviarLembreteEmailManual", { id: id, autor: sessaoAtual.nome })
+        chamarBackend("enviarLembreteEmailManual", { id: id })
           .then(function(res) {
             btn.disabled = false;
             modalConfirmObj.hide();
@@ -1449,7 +1665,7 @@
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Salvando...';
 
-      chamarBackend("salvarAtividade", { payload: payload, autor: sessaoAtual.nome })
+      chamarBackend("salvarAtividade", { payload: payload })
         .then(function(res) {
           btn.disabled = false;
           btn.innerHTML = '<i class="bi bi-save me-1"></i> Salvar Atividade';
@@ -1481,7 +1697,7 @@
       btn.onclick = function() {
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processando...';
-        chamarBackend("concluirAtividade", { id: id, autor: sessaoAtual.nome })
+        chamarBackend("concluirAtividade", { id: id })
           .then(function(res) {
             btn.disabled = false;
             modalConfirmObj.hide();
@@ -1514,7 +1730,7 @@
       btn.onclick = function() {
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Excluindo...';
-        chamarBackend("excluirAtividade", { id: id, autor: sessaoAtual.nome })
+        chamarBackend("excluirAtividade", { id: id })
           .then(function(res) {
             btn.disabled = false;
             modalConfirmObj.hide();
@@ -1530,6 +1746,8 @@
       modalConfirmObj.show();
     }
 
+    // --- TELA 4: GESTÃO DE USUÁRIOS + RESET 2FA ---
+
     function alternarSenhaUsuario() {
       var input = document.getElementById("user-senha");
       var icon = document.getElementById("toggleSenhaUsuario");
@@ -1544,7 +1762,7 @@
 
     function carregarTabelaUsuarios() {
       var tbody = document.getElementById("corpo-tabela-usuarios");
-      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Carregando usuários...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Carregando usuários...</td></tr>';
       chamarBackend("obterTodosUsuarios")
         .then(renderizarUsuarios)
         .catch(function(err) {
@@ -1558,7 +1776,7 @@
       tbody.innerHTML = "";
 
       if (listaUsuarios.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Nenhum usuário cadastrado.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Nenhum usuário cadastrado.</td></tr>';
         return;
       }
 
@@ -1569,12 +1787,22 @@
           return '<span class="badge ' + cor + ' me-1">' + escapeHtml(limpo) + '</span>';
         }).join("");
 
+        var badge2fa = u.totpAtivo
+          ? '<span class="badge bg-success"><i class="bi bi-shield-check"></i> Ativo</span>'
+          : '<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> Pendente</span>';
+
+        var btnReset2fa = u.totpAtivo
+          ? '<button class="btn btn-sm btn-outline-warning text-dark py-0 px-1 me-1" title="Resetar Google Authenticator" onclick="confirmarReset2FA(\'' + escapeHtml(u.saram) + '\')"><i class="bi bi-shield-slash-fill"></i></button>'
+          : "";
+
         tbody.innerHTML +=
           "<tr>" +
             '<td class="fw-bold">' + escapeHtml(u.saram) + "</td>" +
             "<td>" + escapeHtml(u.nome) + "</td>" +
             "<td>" + badges + "</td>" +
+            "<td>" + badge2fa + "</td>" +
             '<td class="text-center text-nowrap">' +
+              btnReset2fa +
               '<button class="btn btn-sm btn-outline-primary py-0 px-1 me-1" title="Editar" onclick="iniciarEdicaoUsuario(' + u.linha + ')"><i class="bi bi-pencil-fill"></i></button>' +
               '<button class="btn btn-sm btn-outline-danger py-0 px-1" title="Excluir" onclick="confirmarExclusaoUsuario(' + u.linha + ')"><i class="bi bi-trash-fill"></i></button>' +
             "</td>" +
@@ -1606,7 +1834,7 @@
       var dados = { linha: linha, saram: saram, nome: nome, senha: senha, perfil: perfis };
       var acao = !linha ? "salvarUsuario" : "atualizarUsuario";
 
-      chamarBackend(acao, { dados: dados, autor: sessaoAtual.nome })
+      chamarBackend(acao, { dados: dados })
         .then(function(res) {
           cancelarEdicaoUsuario();
           renderizarUsuarios(res.usuarios);
@@ -1656,6 +1884,34 @@
       document.getElementById("btn-cancelar-user").classList.add("d-none");
     }
 
+    function confirmarReset2FA(saram) {
+      document.getElementById("modalConfirmHeader").className = "modal-header bg-warning text-dark";
+      document.getElementById("modalConfirmTitulo").innerText = "Resetar Google Authenticator (2FA)";
+      document.getElementById("modalConfirmMsg").innerHTML =
+        "Desvincular o autenticador de <strong>" + escapeHtml(saram) + "</strong>? No próximo login, o sistema exibirá um novo QR Code para pareamento.";
+
+      var btn = document.getElementById("btnConfirmarAcao");
+      btn.disabled = false;
+      btn.className = "btn btn-sm btn-warning text-dark fw-bold";
+      btn.innerText = "Sim, Resetar 2FA";
+      btn.onclick = function() {
+        btn.disabled = true;
+        chamarBackend("resetar2FAUsuario", { saram: saram })
+          .then(function(res) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            renderizarUsuarios(res.usuarios);
+            mostrarAviso(res.mensagem, "success");
+          })
+          .catch(function(err) {
+            btn.disabled = false;
+            modalConfirmObj.hide();
+            mostrarAviso(err.message, "error");
+          });
+      };
+      modalConfirmObj.show();
+    }
+
     function confirmarExclusaoUsuario(linha) {
       var u = listaUsuarios.find(function(x) { return x.linha === linha; });
       if (!u) return;
@@ -1671,7 +1927,7 @@
       btn.innerText = "Sim, Excluir";
       btn.onclick = function() {
         btn.disabled = true;
-        chamarBackend("excluirUsuario", { linha: u.linha, saram: u.saram, autor: sessaoAtual.nome })
+        chamarBackend("excluirUsuario", { linha: u.linha, saram: u.saram })
           .then(function(res) {
             btn.disabled = false;
             modalConfirmObj.hide();
